@@ -67,21 +67,14 @@
 //     </div>
 //   );
 // }
-"use client";
-
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import About from "@/components/About";
+import Hero from "@/components/Hero";
 
 export default function Home() {
-  const hero = useQuery(api.hero.getPublished);
-
-  if (hero === undefined) return <p className="p-8">Loading...</p>;
-  if (hero === null) return <p className="p-8">Nothing published yet.</p>;
-
   return (
-    <main className="p-8">
-      <h1 className="text-4xl font-bold">{hero.name}</h1>
-      <p className="mt-2 text-xl">{hero.headline}</p>
+    <main>
+      <Hero />
+      <About />
     </main>
   );
 }

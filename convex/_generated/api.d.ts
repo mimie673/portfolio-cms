@@ -8,7 +8,15 @@
  * @module
  */
 
+import type * as about from "../about.js";
+import type * as contact from "../contact.js";
+import type * as credential from "../credential.js";
+import type * as experience from "../experience.js";
 import type * as hero from "../hero.js";
+import type * as projects from "../projects.js";
+import type * as seed from "../seed.js";
+import type * as skills from "../skills.js";
+import type * as validators from "../validators.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +25,15 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  about: typeof about;
+  contact: typeof contact;
+  credential: typeof credential;
+  experience: typeof experience;
   hero: typeof hero;
+  projects: typeof projects;
+  seed: typeof seed;
+  skills: typeof skills;
+  validators: typeof validators;
 }>;
 
 /**

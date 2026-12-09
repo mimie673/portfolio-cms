@@ -1,5 +1,5 @@
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { heroContent } from "./validators";
 
 export const getPublished = query({
   args: {},
@@ -10,13 +10,13 @@ export const getPublished = query({
 });
 
 export const saveDraft = mutation({
-  args: { name: v.string(), headline: v.string() },
-  handler: async (ctx, args) => {
+  args: { content: heroContent },
+  handler: async (ctx, { content }) => {
     const existing = await ctx.db.query("hero").first();
     if (existing) {
-      await ctx.db.patch(existing._id, { draft: args });
+      await ctx.db.patch(existing._id, { draft: content });
     } else {
-      await ctx.db.insert("hero", { draft: args });
+      await ctx.db.insert("hero", { draft: content });
     }
   },
 });
