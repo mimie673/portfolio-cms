@@ -8,13 +8,17 @@
  * @module
  */
 
+import type * as hero from "../hero.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  hero: typeof hero;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
