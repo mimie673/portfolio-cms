@@ -5,7 +5,12 @@ export const getPublished = query({
   args: {},
   handler: async (ctx) => {
     const doc = await ctx.db.query("hero").first();
-    return doc?.published ?? null;
+    if (!doc?.published) return null;
+
+    const { cvId, ...rest } = doc.published;
+    const cvUrl = cvId ? await ctx.storage.getUrl(cvId) : null;
+
+    return { ...rest, cvUrl };
   },
 });
 

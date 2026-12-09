@@ -8,6 +8,7 @@ export const heroContent = v.object({
     label: v.string(),
     value: v.string(),
   })),
+  cvId: v.optional(v.id("_storage")),
 });
 
 export const aboutContent= v.object({
@@ -18,8 +19,10 @@ export const aboutContent= v.object({
 export const projectsContent = v.object({
   title: v.string(),
   blurb: v.string(),
+  tag: v.optional(v.string()),
   techStack: v.array(v.string()),
   imageId: v.optional(v.id("_storage")),
+  imageAlt: v.optional(v.string()),
   liveUrl: v.optional(v.string()),
 });
 

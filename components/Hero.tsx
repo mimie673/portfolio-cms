@@ -6,37 +6,53 @@ import { api } from "@/convex/_generated/api";
 export default function Hero() {
   const hero = useQuery(api.hero.getPublished);
 
-  if (hero === undefined) {
-    return (
-      <section className="mx-auto max-w-5xl px-6 py-24">
-        <p className="text-gray-500">Loading...</p>
-      </section>
-    );
-  }
-
+  if (hero === undefined) return <div className="h-96" aria-busy="true" />;
   if (hero === null) return null;
 
   return (
-    <section className="mx-auto max-w-5xl px-6 py-24">
-      <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
-        {hero.name}
-      </h1>
-      <p className="mt-4 text-xl font-medium text-indigo-600 sm:text-2xl">
+    <header className="mx-auto max-w-280 px-6 pb-20 pt-12 sm:px-10 md:pb-24 md:pt-20">
+      <h1 className="max-w-[14em] font-display text-5xl leading-[1.1] tracking-tight sm:text-6xl lg:text-[76px]">
         {hero.headline}
+      </h1>
+      <p className="mt-7 max-w-[30em] text-lg text-soft sm:text-xl">
+        {hero.intro}
       </p>
-      <p className="mt-6 max-w-2xl text-lg text-gray-600">{hero.intro}</p>
 
-      <ul className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3">
-        {hero.stats.map((stat) => (
-          <li
-            key={stat.label}
-            className="rounded-xl border border-gray-200 p-5"
-          >
-            <p className="text-3xl font-bold">{stat.value}</p>
-            <p className="mt-1 text-sm text-gray-500">{stat.label}</p>
-          </li>
+      <p className="mt-7 max-w-[34em] text-[15px] text-soft">
+        {hero.stats.map((s, i) => (
+          <span key={s.label}>
+            {i > 0 && (i === hero.stats.length - 1 ? ", and " : ", ")}
+            <b className="font-semibold text-ink">{s.value}</b> {s.label}
+          </span>
         ))}
-      </ul>
-    </section>
+        .
+      </p>
+
+      <div className="mt-9 flex flex-wrap gap-3.5">
+        <a
+          href="#work"
+          className="rounded-full border-[1.5px] border-ink bg-ink px-6 py-3.5 text-[15px] font-semibold text-petal hover:border-jac hover:bg-jac hover:text-paper"
+        >
+          See my work
+        </a>
+        {hero.cvUrl ? (
+          <a
+            href={hero.cvUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full border-[1.5px] border-ink px-6 py-3.5 text-[15px] font-semibold hover:border-jac hover:bg-jac hover:text-paper"
+          >
+            Download CV
+          </a>
+        ) : (
+          <a
+            href="#contact"
+            className="rounded-full border-[1.5px] border-ink px-6 py-3.5 text-[15px] font-semibold hover:border-jac hover:bg-jac hover:text-paper"
+          >
+            Get in touch
+          </a>
+        )}
+      </div>
+    </header>
   );
 }

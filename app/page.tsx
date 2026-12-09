@@ -67,14 +67,20 @@
 //     </div>
 //   );
 // }
-import About from "@/components/About";
+import SiteNav from "@/components/SiteNav";
 import Hero from "@/components/Hero";
+import About from "@/components/About";
+import Work from "@/components/work";
 
 export default function Home() {
   return (
-    <main>
-      <Hero />
-      <About />
-    </main>
+    <>
+      <SiteNav />
+      <main>
+        <Hero />
+        <About />
+        <Work />
+      </main>
+    </>
   );
 }

@@ -8,8 +8,15 @@ export const listPublished = query({
       .withIndex("by_order")
       .collect();
 
-    return rows.flatMap((row) =>
+    const published = rows.flatMap((row) =>
       row.published ? [{ _id: row._id, ...row.published }] : []
+    );
+
+    return await Promise.all(
+      published.map(async ({ imageId, ...project }) => ({
+        ...project,
+        imageUrl: imageId ? await ctx.storage.getUrl(imageId) : null,
+      }))
     );
   },
 });

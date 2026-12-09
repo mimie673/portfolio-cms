@@ -20,7 +20,7 @@ export const run = internalMutation({
 
     // 2. Single sections: draft and published start identical
     const hero = {
-      name: "Miriam kalanda",
+      name: "",
       headline: "Building ideas into meaningful digital solutions.",
       intro: "I'm an information technology student, aspirig software developer,and technology enthusiast passionate about creating innovative solutions through software development.",
       stats: [
