@@ -71,6 +71,7 @@ import SiteNav from "@/components/SiteNav";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Work from "@/components/work";
+import Toolkit from "@/components/Toolkit";
 
 export default function Home() {
   return (
@@ -80,6 +81,7 @@ export default function Home() {
         <Hero />
         <About />
         <Work />
+        <Toolkit />
       </main>
     </>
   );
