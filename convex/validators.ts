@@ -50,6 +50,8 @@ export const skillsContent = v.object({
   export const contactContent = v.object({
     email: v.string(),
     phone: v.optional(v.string()),
+     heading: v.optional(v.string()),
+     blurb: v.optional(v.string()),
     socialLinks: v.array(v.object({
       platform: v.string(),
       url: v.string(),

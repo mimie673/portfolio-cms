@@ -26,3 +26,63 @@ body {
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* @media (prefers-reduced-motion: no-preference) {
+  .flower-drift {
+    animation: flower-drift 14s ease-in-out infinite alternate;
+  }
+  .flower-glow {
+    animation: flower-glow 4s ease-in-out infinite alternate;
+  }
+  .flower-spark {
+    animation: flower-spark 6s ease-in infinite;
+  }
+}
+
+@keyframes flower-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06) translateY(-1.5%);
+  }
+}
+
+@keyframes flower-glow {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes flower-spark {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(1);
+  }
+} */
+ .bloom {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bloom {
+    animation: bloom-fall 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+}
+
+@keyframes bloom-fall {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) rotate(-40deg);
+  }
+}

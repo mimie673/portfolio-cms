@@ -74,6 +74,7 @@ import Work from "@/components/work";
 import Toolkit from "@/components/Toolkit";
 import Experience from "@/components/Experience";
 import Credentials from "@/components/Credentials";
+import Contact from "@/components/Contact";
 
 export default function Home() {
   return (
@@ -87,6 +88,7 @@ export default function Home() {
         <Experience/>
         <Credentials />
       </main>
+      <Contact />
     </>
   );
 }
