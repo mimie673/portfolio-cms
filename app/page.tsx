@@ -72,6 +72,7 @@ import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Work from "@/components/work";
 import Toolkit from "@/components/Toolkit";
+import Experience from "@/components/Experience";
 
 export default function Home() {
   return (
@@ -82,6 +83,7 @@ export default function Home() {
         <About />
         <Work />
         <Toolkit />
+        <Experience/>
       </main>
     </>
   );
