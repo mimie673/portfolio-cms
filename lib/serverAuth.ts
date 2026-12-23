@@ -9,7 +9,7 @@ export const auth = setupConvexAuthServer({
   // The sign-in route refuses anything else.
   signIn: [
     api.auth.signInWithUsernamePassword,
-    api.auth.signUpWithUsernamePassword,
+    // api.auth.signUpWithUsernamePassword,
   ],
   cookieOptions: { secure: process.env.NODE_ENV === "production" },
 });
