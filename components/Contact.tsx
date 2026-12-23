@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import Link from "next/link";
 
 export default function Contact() {
   const contact = useQuery(api.contact.getPublished);
@@ -51,12 +52,20 @@ export default function Contact() {
         </div>
       </section>
 
-      <footer className="bg-ink pb-10 text-sm text-bloom">
-        <div className="mx-auto max-w-280 px-6 sm:px-10">
-          © {new Date().getFullYear()} {hero?.name ?? ""}. Content managed with
-          my own CMS.
-        </div>
-      </footer>
+     <footer className="bg-ink pb-10 text-sm text-bloom">
+  <div className="mx-auto flex max-w-280 flex-wrap items-center justify-between gap-3 px-6 sm:px-10">
+    <p>
+      © {new Date().getFullYear()} {hero?.name ?? ""}. Content managed with my
+      own CMS.
+    </p>
+    <Link
+      href="/login"
+      className="rounded-full border border-bloom/40 px-4 py-1.5 font-medium hover:border-bloom hover:text-paper"
+    >
+      Admin
+    </Link>
+  </div>
+</footer>
     </>
   );
 }

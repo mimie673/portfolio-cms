@@ -12,6 +12,7 @@ import {
  } from "./validators";
 
 export default defineSchema({
+  users: defineTable({}),
   hero: defineTable({
     draft: heroContent,
     published: v.optional(heroContent),

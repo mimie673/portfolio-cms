@@ -9,6 +9,7 @@
  */
 
 import type * as about from "../about.js";
+import type * as auth from "../auth.js";
 import type * as contact from "../contact.js";
 import type * as credential from "../credential.js";
 import type * as experience from "../experience.js";
@@ -16,6 +17,7 @@ import type * as hero from "../hero.js";
 import type * as projects from "../projects.js";
 import type * as seed from "../seed.js";
 import type * as skills from "../skills.js";
+import type * as users from "../users.js";
 import type * as validators from "../validators.js";
 
 import type {
@@ -26,6 +28,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   about: typeof about;
+  auth: typeof auth;
   contact: typeof contact;
   credential: typeof credential;
   experience: typeof experience;
@@ -33,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   projects: typeof projects;
   seed: typeof seed;
   skills: typeof skills;
+  users: typeof users;
   validators: typeof validators;
 }>;
 
@@ -62,4 +66,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+};
