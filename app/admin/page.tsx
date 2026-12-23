@@ -1,30 +1,6 @@
-// "use client";
-
-// import { useAuthActions } from "@convex-dev/auth/react";
-// import { useRouter } from "next/navigation";
-
-// export default function AdminHome() {
-//   const { signOut } = useAuthActions();
-//   const router = useRouter();
-
-//   return (
-//     <main className="mx-auto max-w-2xl p-10">
-//       <h1 className="font-display text-4xl">You&apos;re signed in</h1>
-//       <p className="mt-3 text-soft">Mimi's dashboard.</p>
-//       <button
-//         onClick={async () => {
-//           await signOut();
-//           router.push("/login");
-//         }}
-//         className="mt-6 rounded-full border-[1.5px] border-ink px-5 py-2.5 font-semibold hover:bg-jac hover:text-paper"
-//       >
-//         Sign out
-//       </button>
-//     </main>
-//   );
-// }
 import Link from "next/link";
 import { CONTENT_SECTIONS } from "@/lib/adminNav";
+import SessionBadge from "@/components/admin/SessionBadge";
 
 export default function AdminOverview() {
   return (
@@ -33,6 +9,7 @@ export default function AdminOverview() {
         <div>
           <h1 className="font-display text-4xl">Overview</h1>
           <p className="mt-1 text-soft">Here&apos;s where your site stands.</p>
+          <SessionBadge />
         </div>
         <Link
           href="/"

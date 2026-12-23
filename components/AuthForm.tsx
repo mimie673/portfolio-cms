@@ -59,10 +59,11 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   ];
   const passwordOk = rules.every((r) => r.ok);
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
+ async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+  setError(null);
 
+  try {
     if (isSignIn) {
       const result = await signIn({ username, password });
       if (result.status === "complete") {
@@ -82,7 +83,14 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       }
       setError(signUpMessage(result.userError.error));
     }
+  } catch {
+    setError(
+      isSignIn
+        ? "Something went wrong. Please try again."
+        : "Sign-up is closed."
+    );
   }
+}
 
   return (
     <div className="w-full max-w-100">

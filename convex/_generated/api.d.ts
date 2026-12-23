@@ -9,11 +9,13 @@
  */
 
 import type * as about from "../about.js";
+import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as contact from "../contact.js";
 import type * as credential from "../credential.js";
 import type * as experience from "../experience.js";
 import type * as hero from "../hero.js";
+import type * as lib_requireAdmin from "../lib/requireAdmin.js";
 import type * as projects from "../projects.js";
 import type * as seed from "../seed.js";
 import type * as skills from "../skills.js";
@@ -28,11 +30,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   about: typeof about;
+  admin: typeof admin;
   auth: typeof auth;
   contact: typeof contact;
   credential: typeof credential;
   experience: typeof experience;
   hero: typeof hero;
+  "lib/requireAdmin": typeof lib_requireAdmin;
   projects: typeof projects;
   seed: typeof seed;
   skills: typeof skills;
