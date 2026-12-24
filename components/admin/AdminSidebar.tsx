@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { clearAdminSession } from "@/lib/adminSession";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
@@ -69,6 +70,7 @@ export default function AdminSidebar() {
           <button
             onClick={async () => {
               await signOut();
+              clearAdminSession();
               router.push("/login");
             }}
             className="text-[13px] text-[#A897BC] hover:text-white"

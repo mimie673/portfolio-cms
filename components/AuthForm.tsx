@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { markAdminSession } from "@/lib/adminSession";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -67,6 +68,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
     if (isSignIn) {
       const result = await signIn({ username, password });
       if (result.status === "complete") {
+        markAdminSession();
         router.push("/admin");
         return;
       }
@@ -78,6 +80,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       }
       const result = await signUp({ username, password });
       if (result.status === "complete") {
+        markAdminSession();
         router.push("/admin");
         return;
       }
