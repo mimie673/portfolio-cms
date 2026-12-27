@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { useConvexAuth } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { clearAdminSession, hasAdminSession } from "@/lib/adminSession";
 
@@ -15,19 +16,28 @@ export default function SessionGuard({
 }) {
   const router = useRouter();
   const { signOut } = useAuthActions();
+  const { isAuthenticated, isLoading } = useConvexAuth();
 
   // false on the server, the real cookie value in the browser
-  const ok = useSyncExternalStore(subscribe, hasAdminSession, () => false);
+  const flagged = useSyncExternalStore(subscribe, hasAdminSession, () => false);
 
+  // The browser was closed since you signed in: end the session
   useEffect(() => {
     if (hasAdminSession()) return;
-    // The browser was closed since you signed in: end the session
     void signOut().then(() => {
       clearAdminSession();
       router.replace("/login");
     });
   }, [router, signOut]);
 
-  if (!ok) return null;
+  // Convex finished checking and you're not signed in (token expired)
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && hasAdminSession()) {
+      router.replace("/login");
+    }
+  }, [isLoading, isAuthenticated, router]);
+
+  // Render nothing until BOTH checks pass, so no query runs too early
+  if (!flagged || isLoading || !isAuthenticated) return null;
   return <>{children}</>;
 }
