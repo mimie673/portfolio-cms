@@ -4,6 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { experienceEditable } from "./validators";
 import { requireAdmin } from "./lib/requireAdmin";
 import { rowChanged } from "./lib/listHelpers";
+import { rejectBadUpload } from "./lib/uploads";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/; // 2024-01 ... 2024-12
 
@@ -39,17 +40,25 @@ export const listDraft = query({
       .query("experience")
       .withIndex("by_order")
       .collect();
-    return {
-      items: rows
+
+    const items = await Promise.all(
+      rows
         .filter((r) => !r.deletedInDraft)
-        .map((r) => ({
+        .map(async (r) => ({
           id: r._id,
           role: r.draft.role,
           company: r.draft.company,
           startDate: r.draft.startDate,
           endDate: r.draft.endDate,
           description: r.draft.description,
-        })),
+          logoUrl: r.draft.logoId
+            ? await ctx.storage.getUrl(r.draft.logoId)
+            : null,
+        }))
+    );
+
+    return {
+      items,
       published: rows.some((r) => r.published !== undefined),
       hasChanges: rows.some(rowChanged),
     };
@@ -152,7 +161,38 @@ export const saveList = mutation({
     return ids;
   },
 });
+// ADMIN: attach a logo to one role's draft (null removes it)
+export const setLogo = mutation({
+  args: {
+    id: v.id("experience"),
+    storageId: v.union(v.id("_storage"), v.null()),
+  },
+  handler: async (ctx, { id, storageId }) => {
+    await requireAdmin(ctx);
 
+    if (storageId) {
+      const problem = await rejectBadUpload(ctx, storageId, "image");
+      if (problem) return { ok: false as const, error: problem };
+    }
+
+    const row = await ctx.db.get(id);
+    if (!row || row.deletedInDraft) {
+      if (storageId) await ctx.storage.delete(storageId);
+      return { ok: false as const, error: "That role no longer exists." };
+    }
+
+    const { logoId: oldId, ...rest } = row.draft;
+    await ctx.db.patch(id, {
+      draft: storageId ? { ...rest, logoId: storageId } : rest,
+    });
+
+    if (oldId && oldId !== row.published?.logoId && oldId !== storageId) {
+      await ctx.storage.delete(oldId);
+    }
+
+    return { ok: true as const };
+  },
+});
 // ADMIN: make the draft live
 export const publish = mutation({
   args: {},

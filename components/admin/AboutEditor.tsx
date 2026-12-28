@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import EditorFrame, { dashedButtonClass, inputClass } from "./EditorFrame";
+import FileUpload from "./FileUpload";
 
 type Fields = { paragraphs: string[] };
 
@@ -18,6 +19,7 @@ export default function AboutEditor() {
   return (
     <AboutForm
       initial={initial}
+      photoUrl={data.photoUrl}
       published={data.published}
       hasChanges={data.hasChanges}
     />
@@ -26,18 +28,22 @@ export default function AboutEditor() {
 
 function AboutForm({
   initial,
+  photoUrl,
   published,
   hasChanges,
 }: {
   initial: Fields;
+  photoUrl: string | null;
   published: boolean;
   hasChanges: boolean;
 }) {
   const saveDraft = useMutation(api.about.saveDraft);
   const publish = useMutation(api.about.publish);
+  const setPhoto = useMutation(api.about.setPhoto);
 
   const [fields, setFields] = useState<Fields>(initial);
   const [saved, setSaved] = useState<Fields>(initial);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const dirty = JSON.stringify(fields) !== JSON.stringify(saved);
 
   function setParagraph(i: number, text: string) {
@@ -73,9 +79,61 @@ function AboutForm({
       }}
       onPublish={() => publish()}
     >
-      <p className="mb-5 text-[13px] text-soft">
-        Your photo stays as it is. Photo uploads arrive in Week 6.
-      </p>
+      <div className="mb-6 grid gap-1.5 text-sm font-semibold">
+        Photo
+        <div className="grid grid-cols-[120px_1fr] items-center gap-4 rounded-2xl border-[1.5px] border-dashed border-bloom bg-[#FAF7FD] p-3">
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photoUrl}
+              alt="Your current photo"
+              className="aspect-square w-full rounded-lg object-cover"
+            />
+          ) : (
+            <div className="aspect-square w-full rounded-lg bg-blush" />
+          )}
+
+          <div className="grid gap-2 font-normal">
+            <p className="text-[13px] text-soft">
+              JPG, PNG or WebP, up to 5 MB. A photo is saved to your draft right
+              away. Publish to put it on your site.
+            </p>
+            <div className="flex flex-wrap items-start gap-3">
+              <FileUpload
+                accept="image/jpeg,image/png,image/webp"
+                maxMB={5}
+                label={photoUrl ? "Replace photo" : "Choose a photo"}
+                onUploaded={async (storageId) => {
+                  setPhotoError(null);
+                  const result = await setPhoto({ storageId });
+                  if (!result.ok) return result.error;
+                }}
+              />
+              {photoUrl && (
+                <button
+                  type="button"
+                  className="py-2 text-sm font-semibold text-[#9A3B2D] hover:underline"
+                  onClick={async () => {
+                    setPhotoError(null);
+                    try {
+                      await setPhoto({ storageId: null });
+                    } catch {
+                      setPhotoError("Couldn't remove the photo. Try again.");
+                    }
+                  }}
+                >
+                  Remove photo
+                </button>
+              )}
+            </div>
+            {photoError && (
+              <p role="alert" className="text-[13px] text-[#7A2E24]">
+                {photoError}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
 
       {fields.paragraphs.map((text, i) => (
         <div key={i} className="mb-5">

@@ -21,7 +21,8 @@ type Props<Id extends string, F> = {
   renderFields: (
     fields: F,
     set: (patch: Partial<F>) => void,
-    index: number
+    index: number,
+    id: Id | undefined // the database id, or undefined for an unsaved row
   ) => React.ReactNode;
   save: (items: ListItem<Id, F>[]) => Promise<Id[]>;
   publish: () => Promise<unknown>;
@@ -94,7 +95,8 @@ export default function ListEditor<Id extends string, F>({
           {renderFields(
             item.fields,
             (patch) => update(item.key, patch),
-            index
+            index,
+            item.id
           )}
 
           <div className="mt-3 flex items-center justify-between border-t border-line pt-3">

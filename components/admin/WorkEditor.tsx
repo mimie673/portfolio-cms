@@ -5,6 +5,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
 import ListEditor, { type ListItem } from "./ListEditor";
 import ChipInput from "./ChipInput";
+import ImageSlot from "./ImageSlot";
 import { inputClass } from "./EditorFrame";
 
 type Fields = {
@@ -14,15 +15,18 @@ type Fields = {
   techStack: string[];
   liveUrl: string;
   imageAlt: string;
-  imageUrl: string | null; // read-only: the screenshot already attached
 };
 
 export default function WorkEditor() {
   const data = useQuery(api.projects.listDraft);
   const saveList = useMutation(api.projects.saveList);
   const publish = useMutation(api.projects.publish);
+  const setImage = useMutation(api.projects.setImage);
 
   if (data === undefined) return <p className="text-soft">Loading…</p>;
+
+  // Screenshot addresses come from the live query, so a new upload shows up at once
+  const images = new Map(data.items.map((p) => [p.id, p.imageUrl] as const));
 
   const initial: ListItem<Id<"projects">, Fields>[] = data.items.map((p) => ({
     key: p.id,
@@ -34,7 +38,6 @@ export default function WorkEditor() {
       techStack: p.techStack,
       liveUrl: p.liveUrl ?? "",
       imageAlt: p.imageAlt ?? "",
-      imageUrl: p.imageUrl,
     },
   }));
 
@@ -52,26 +55,17 @@ export default function WorkEditor() {
         techStack: [],
         liveUrl: "",
         imageAlt: "",
-        imageUrl: null,
       })}
       save={(items) =>
         saveList({
           items: items.map((i) => ({
             ...(i.id ? { id: i.id } : {}),
-            // imageUrl is display-only, so it isn't sent
-            content: {
-              title: i.fields.title,
-              blurb: i.fields.blurb,
-              tag: i.fields.tag,
-              techStack: i.fields.techStack,
-              imageAlt: i.fields.imageAlt,
-              liveUrl: i.fields.liveUrl,
-            },
+            content: { ...i.fields },
           })),
         })
       }
       publish={() => publish()}
-      renderFields={(f, set) => (
+      renderFields={(f, set, _index, id) => (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5 text-[13px] font-semibold">
             Project title
@@ -128,23 +122,22 @@ export default function WorkEditor() {
 
           <div className="grid gap-1.5 text-[13px] font-semibold sm:col-span-2">
             Screenshot
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4 rounded-2xl border-[1.5px] border-dashed border-bloom bg-[#FAF7FD] p-3">
-              {f.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={f.imageUrl}
-                  alt=""
-                  className="aspect-4/3 w-full rounded-lg object-cover"
-                />
-              ) : (
-                <div className="aspect-4/3 w-full rounded-lg bg-blush" />
-              )}
-              <p className="text-[13px] font-normal text-soft">
-                {f.imageUrl
-                  ? "This screenshot stays when you save. Replacing it comes in Week 6."
-                  : "No screenshot yet. Uploading one comes in Week 6."}
+            {id ? (
+              <ImageSlot
+                imageUrl={images.get(id) ?? null}
+                shape="wide"
+                noun="screenshot"
+                onUploaded={async (storageId) => {
+                  const result = await setImage({ id, storageId });
+                  if (!result.ok) return result.error;
+                }}
+                onRemove={() => setImage({ id, storageId: null })}
+              />
+            ) : (
+              <p className="font-normal text-soft">
+                Save the project first, then add a screenshot.
               </p>
-            </div>
+            )}
           </div>
 
           <label className="grid gap-1.5 text-[13px] font-semibold sm:col-span-2">

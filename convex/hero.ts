@@ -1,8 +1,9 @@
 import { query, mutation } from "./_generated/server";
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { heroEditable } from "./validators";
 import { requireAdmin } from "./lib/requireAdmin";
 import { sameContent } from "./lib/sameContent";
+import { rejectBadUpload } from "./lib/uploads";
 
 // PUBLIC: the website reads only the published copy
 export const getPublished = query({
@@ -25,8 +26,11 @@ export const getDraft = query({
     await requireAdmin(ctx);
 
     const doc = await ctx.db.query("hero").first();
+    const cvId = doc?.draft.cvId;
+
     return {
       draft: doc?.draft ?? null,
+      cvUrl: cvId ? await ctx.storage.getUrl(cvId) : null,
       published: doc?.published !== undefined,
       hasChanges: doc
         ? doc.published === undefined || !sameContent(doc.draft, doc.published)
@@ -69,6 +73,41 @@ export const saveDraft = mutation({
     } else {
       await ctx.db.insert("hero", { draft: clean });
     }
+  },
+});
+
+// ADMIN: attach a CV to the draft (null removes it)
+export const setCv = mutation({
+  args: { storageId: v.union(v.id("_storage"), v.null()) },
+  handler: async (ctx, { storageId }) => {
+    await requireAdmin(ctx);
+
+    if (storageId) {
+      const problem = await rejectBadUpload(ctx, storageId, "pdf");
+      if (problem) return { ok: false as const, error: problem };
+    }
+
+    const existing = await ctx.db.query("hero").first();
+    if (!existing) {
+      // A hero needs a name and headline first, so there's nothing to attach to
+      if (storageId) await ctx.storage.delete(storageId);
+      return {
+        ok: false as const,
+        error: "Save your name and headline first, then add a CV.",
+      };
+    }
+
+    const { cvId: oldId, ...rest } = existing.draft;
+    await ctx.db.patch(existing._id, {
+      draft: storageId ? { ...rest, cvId: storageId } : rest,
+    });
+
+    // Delete the old file, unless the live site is still using it
+    if (oldId && oldId !== existing.published?.cvId && oldId !== storageId) {
+      await ctx.storage.delete(oldId);
+    }
+
+    return { ok: true as const };
   },
 });
 

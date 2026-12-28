@@ -5,6 +5,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
 import ListEditor, { type ListItem } from "./ListEditor";
 import { inputClass } from "./EditorFrame";
+import ImageSlot from "./ImageSlot";
 
 type Fields = {
   role: string;
@@ -18,8 +19,10 @@ export default function ExperienceEditor() {
   const data = useQuery(api.experience.listDraft);
   const saveList = useMutation(api.experience.saveList);
   const publish = useMutation(api.experience.publish);
+  const setLogo = useMutation(api.experience.setLogo);
 
   if (data === undefined) return <p className="text-soft">Loading…</p>;
+  const logos = new Map(data.items.map((j) => [j.id, j.logoUrl] as const));
 
   const initial: ListItem<Id<"experience">, Fields>[] = data.items.map(
     (j) => ({
@@ -58,7 +61,7 @@ export default function ExperienceEditor() {
         })
       }
       publish={() => publish()}
-      renderFields={(f, set) => (
+         renderFields={(f, set, _index, id) => (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5 text-[13px] font-semibold">
             Job title
@@ -119,6 +122,25 @@ export default function ExperienceEditor() {
 
           <label className="grid gap-1.5 text-[13px] font-semibold sm:col-span-2">
             Description
+                      <div className="grid gap-1.5 text-[13px] font-semibold sm:col-span-2">
+            Company logo
+            {id ? (
+              <ImageSlot
+                imageUrl={logos.get(id) ?? null}
+                shape="square"
+                noun="logo"
+                onUploaded={async (storageId) => {
+                  const result = await setLogo({ id, storageId });
+                  if (!result.ok) return result.error;
+                }}
+                onRemove={() => setLogo({ id, storageId: null })}
+              />
+            ) : (
+              <p className="font-normal text-soft">
+                Save the role first, then add a logo.
+              </p>
+            )}
+          </div>
             <textarea
               rows={3}
               className={inputClass}
@@ -127,6 +149,7 @@ export default function ExperienceEditor() {
               onChange={(e) => set({ description: e.target.value })}
             />
           </label>
+
         </div>
       )}
     />

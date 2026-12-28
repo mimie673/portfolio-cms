@@ -4,6 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { projectEditable } from "./validators";
 import { requireAdmin } from "./lib/requireAdmin";
 import { rowChanged } from "./lib/listHelpers";
+import { rejectBadUpload } from "./lib/uploads";
 
 const WEB_ADDRESS = /^https?:\/\/\S+$/i;
 
@@ -91,7 +92,9 @@ export const saveList = mutation({
           blurb: c.blurb.trim(),
           tag: c.tag?.trim() || undefined,
           // trim, drop empties and duplicates
-          techStack: [...new Set(c.techStack.map((t) => t.trim()).filter(Boolean))],
+          techStack: [
+            ...new Set(c.techStack.map((t) => t.trim()).filter(Boolean)),
+          ],
           imageAlt: c.imageAlt?.trim() || undefined,
           liveUrl: c.liveUrl?.trim() || undefined,
         },
@@ -167,6 +170,40 @@ export const saveList = mutation({
     }
 
     return ids;
+  },
+});
+
+// ADMIN: attach a screenshot to one project's draft (null removes it)
+export const setImage = mutation({
+  args: {
+    id: v.id("projects"),
+    storageId: v.union(v.id("_storage"), v.null()),
+  },
+  handler: async (ctx, { id, storageId }) => {
+    await requireAdmin(ctx);
+
+    if (storageId) {
+      const problem = await rejectBadUpload(ctx, storageId, "image");
+      if (problem) return { ok: false as const, error: problem };
+    }
+
+    const row = await ctx.db.get(id);
+    if (!row || row.deletedInDraft) {
+      if (storageId) await ctx.storage.delete(storageId);
+      return { ok: false as const, error: "That project no longer exists." };
+    }
+
+    const { imageId: oldId, ...rest } = row.draft;
+    await ctx.db.patch(id, {
+      draft: storageId ? { ...rest, imageId: storageId } : rest,
+    });
+
+    // Delete the old file, unless the live site is still showing it
+    if (oldId && oldId !== row.published?.imageId && oldId !== storageId) {
+      await ctx.storage.delete(oldId);
+    }
+
+    return { ok: true as const };
   },
 });
 

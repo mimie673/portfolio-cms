@@ -1,22 +1,9 @@
-// import { query } from "./_generated/server";
-
-// export const getPublished = query({
-//   args: {},
-//   handler: async (ctx) => {
-//     const doc = await ctx.db.query("about").first();
-//     if (!doc?.published) return null;
-
-//     const { paragraphs, photoId } = doc.published;
-//     const photoUrl = photoId ? await ctx.storage.getUrl(photoId) : null;
-
-//     return { paragraphs, photoUrl };
-//   },
-// });
 import { query, mutation } from "./_generated/server";
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { aboutEditable } from "./validators";
 import { requireAdmin } from "./lib/requireAdmin";
 import { sameContent } from "./lib/sameContent";
+import { rejectBadUpload } from "./lib/uploads";
 
 // PUBLIC
 export const getPublished = query({
@@ -39,8 +26,11 @@ export const getDraft = query({
     await requireAdmin(ctx);
 
     const doc = await ctx.db.query("about").first();
+    const photoId = doc?.draft.photoId;
+
     return {
       draft: doc?.draft ?? null,
+      photoUrl: photoId ? await ctx.storage.getUrl(photoId) : null,
       published: doc?.published !== undefined,
       hasChanges: doc
         ? doc.published === undefined || !sameContent(doc.draft, doc.published)
@@ -73,6 +63,42 @@ export const saveDraft = mutation({
     } else {
       await ctx.db.insert("about", { draft: { paragraphs } });
     }
+  },
+});
+
+// ADMIN: attach a photo to the draft (null removes it)
+export const setPhoto = mutation({
+  args: { storageId: v.union(v.id("_storage"), v.null()) },
+  handler: async (ctx, { storageId }) => {
+    await requireAdmin(ctx);
+
+    if (storageId) {
+      const problem = await rejectBadUpload(ctx, storageId, "image");
+      if (problem) return { ok: false as const, error: problem };
+    }
+
+    const existing = await ctx.db.query("about").first();
+
+    if (!existing) {
+      if (storageId) {
+        await ctx.db.insert("about", {
+          draft: { paragraphs: [], photoId: storageId },
+        });
+      }
+      return { ok: true as const };
+    }
+
+    const { photoId: oldId, ...rest } = existing.draft;
+    await ctx.db.patch(existing._id, {
+      draft: storageId ? { ...rest, photoId: storageId } : rest,
+    });
+
+    // Delete the old file, unless the live site is still showing it
+    if (oldId && oldId !== existing.published?.photoId && oldId !== storageId) {
+      await ctx.storage.delete(oldId);
+    }
+
+    return { ok: true as const };
   },
 });
 

@@ -1,4 +1,6 @@
 import { query, mutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { requireAdmin } from "./lib/requireAdmin";
 import { sameContent } from "./lib/sameContent";
 
@@ -27,6 +29,17 @@ function rowChanged(row: Row) {
 
 function listState(rows: Row[]): State {
   return rows.some(rowChanged) ? "changed" : "live";
+}
+
+// Delete a file that only the draft uses (the live site must keep its own)
+async function dropFile(
+  ctx: MutationCtx,
+  draftFile: Id<"_storage"> | undefined,
+  liveFile: Id<"_storage"> | undefined
+) {
+  if (draftFile && draftFile !== liveFile) {
+    await ctx.storage.delete(draftFile);
+  }
 }
 
 export const sections = query({
@@ -94,6 +107,81 @@ export const publishAll = mutation({
     for (const row of await ctx.db.query("credentials").collect()) {
       if (row.deletedInDraft) await ctx.db.delete(row._id);
       else await ctx.db.patch(row._id, { published: row.draft });
+    }
+  },
+});
+
+// Throw away every unpublished change: each draft goes back to its live copy
+export const discardAll = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+
+    // Single sections: put the live copy back as the draft
+    const hero = await ctx.db.query("hero").first();
+    if (hero?.published) {
+      await dropFile(ctx, hero.draft.cvId, hero.published.cvId);
+      await ctx.db.patch(hero._id, { draft: hero.published });
+    }
+
+    const about = await ctx.db.query("about").first();
+    if (about?.published) {
+      await dropFile(ctx, about.draft.photoId, about.published.photoId);
+      await ctx.db.patch(about._id, { draft: about.published });
+    }
+
+    const contact = await ctx.db.query("contact").first();
+    if (contact?.published) {
+      await ctx.db.patch(contact._id, { draft: contact.published });
+    }
+
+    // Lists: never-published rows are removed, the others go back to live
+    for (const row of await ctx.db.query("projects").collect()) {
+      if (row.published === undefined) {
+        await dropFile(ctx, row.draft.imageId, undefined);
+        await ctx.db.delete(row._id);
+      } else {
+        await dropFile(ctx, row.draft.imageId, row.published.imageId);
+        await ctx.db.patch(row._id, {
+          deletedInDraft: false,
+          draft: row.published,
+        });
+      }
+    }
+
+    for (const row of await ctx.db.query("experience").collect()) {
+      if (row.published === undefined) {
+        await dropFile(ctx, row.draft.logoId, undefined);
+        await ctx.db.delete(row._id);
+      } else {
+        await dropFile(ctx, row.draft.logoId, row.published.logoId);
+        await ctx.db.patch(row._id, {
+          deletedInDraft: false,
+          draft: row.published,
+        });
+      }
+    }
+
+    for (const row of await ctx.db.query("skills").collect()) {
+      if (row.published === undefined) {
+        await ctx.db.delete(row._id);
+      } else {
+        await ctx.db.patch(row._id, {
+          deletedInDraft: false,
+          draft: row.published,
+        });
+      }
+    }
+
+    for (const row of await ctx.db.query("credentials").collect()) {
+      if (row.published === undefined) {
+        await ctx.db.delete(row._id);
+      } else {
+        await ctx.db.patch(row._id, {
+          deletedInDraft: false,
+          draft: row.published,
+        });
+      }
     }
   },
 });

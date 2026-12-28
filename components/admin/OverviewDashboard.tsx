@@ -10,6 +10,8 @@ const outlineBtn =
   "rounded-full border-[1.5px] border-ink px-4.5 py-2.5 text-sm font-semibold hover:border-jac hover:bg-jac hover:text-white disabled:opacity-50";
 const fillBtn =
   "rounded-full border-[1.5px] border-ink bg-ink px-4.5 py-2.5 text-sm font-semibold text-petal hover:border-jac hover:bg-jac disabled:opacity-50";
+const dangerBtn =
+  "rounded-full border-[1.5px] border-[#9A3B2D] bg-[#9A3B2D] px-4.5 py-2.5 text-sm font-semibold text-white hover:bg-[#7A2E24] disabled:opacity-50";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -34,21 +36,27 @@ export default function OverviewDashboard() {
   const sections = useQuery(api.overview.sections);
   const hero = useQuery(api.hero.getPublished);
   const publishAll = useMutation(api.overview.publishAll);
+  const discardAll = useMutation(api.overview.discardAll);
 
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"publish" | "discard" | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const firstName = hero?.name.split(" ")[0];
   const pending = sections?.filter((s) => s.state !== "live") ?? [];
 
-  async function onPublishAll() {
-    setBusy(true);
+  async function run(
+    kind: "publish" | "discard",
+    action: () => Promise<unknown>,
+    success: string
+  ) {
+    setBusy(kind);
     setMessage(null);
     setError(null);
     try {
-      await publishAll();
-      setMessage("Published. Your live site is up to date.");
+      await action();
+      setMessage(success);
     } catch (e) {
       setError(
         e instanceof ConvexError
@@ -56,7 +64,8 @@ export default function OverviewDashboard() {
           : "Something went wrong. Please try again."
       );
     } finally {
-      setBusy(false);
+      setBusy(null);
+      setConfirming(false);
     }
   }
 
@@ -86,15 +95,71 @@ export default function OverviewDashboard() {
             </h2>
             <p className="text-soft">
               Readers still see the previous version. Review the changes, then
-              publish.
+              publish, or discard them.
             </p>
           </div>
-          <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
             <Link href={`/admin/${pending[0].slug}`} className={outlineBtn}>
               Review changes
             </Link>
-            <button onClick={onPublishAll} disabled={busy} className={fillBtn}>
-              {busy ? "Publishing…" : "Publish site"}
+            <button
+              onClick={() => setConfirming(true)}
+              disabled={busy !== null || confirming}
+              className={outlineBtn}
+            >
+              Discard changes
+            </button>
+            <button
+              onClick={() =>
+                run(
+                  "publish",
+                  () => publishAll(),
+                  "Published. Your live site is up to date."
+                )
+              }
+              disabled={busy !== null}
+              className={fillBtn}
+            >
+              {busy === "publish" ? "Publishing…" : "Publish site"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirming && (
+        <div
+          role="alertdialog"
+          aria-label="Confirm discarding changes"
+          className="mt-4 rounded-2xl border border-[#E6C9C2] bg-[#FBEFEC] px-6 py-5"
+        >
+          <h2 className="text-[17px] font-semibold text-[#7A2E24]">
+            Discard every unpublished change?
+          </h2>
+          <p className="mt-1 text-sm text-[#7A2E24]">
+            Edits, new items and uploads you haven&apos;t published will be
+            lost, and removed items that are still live will come back. Your
+            live site isn&apos;t touched. This can&apos;t be undone.
+          </p>
+          <div className="mt-4 flex gap-2.5">
+            <button
+              onClick={() =>
+                run(
+                  "discard",
+                  () => discardAll(),
+                  "Changes discarded. Your drafts now match your live site."
+                )
+              }
+              disabled={busy !== null}
+              className={dangerBtn}
+            >
+              {busy === "discard" ? "Discarding…" : "Yes, discard"}
+            </button>
+            <button
+              onClick={() => setConfirming(false)}
+              disabled={busy !== null}
+              className={outlineBtn}
+            >
+              Keep my changes
             </button>
           </div>
         </div>
@@ -169,10 +234,10 @@ export default function OverviewDashboard() {
           </section>
 
           <div className="mt-5 rounded-2xl bg-blush px-5 py-4">
-            <b className="font-semibold">Week 5 of the challenge</b>
+            <b className="font-semibold">Week 6 of the challenge</b>
             <p className="mt-1 text-sm">
-              Every section now has a draft and a live copy. Remember your
-              LinkedIn post and your weekly check-in.
+              Images and files now upload from the admin. Remember your LinkedIn
+              post and your weekly check-in.
             </p>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import FileUpload from "./FileUpload";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import EditorFrame, { dashedButtonClass, inputClass } from "./EditorFrame";
@@ -22,6 +23,7 @@ export default function HeroEditor() {
   return (
     <HeroForm
       initial={initial}
+       cvUrl={data.cvUrl}
       published={data.published}
       hasChanges={data.hasChanges}
     />
@@ -30,15 +32,19 @@ export default function HeroEditor() {
 
 function HeroForm({
   initial,
+  cvUrl,
   published,
   hasChanges,
 }: {
   initial: Fields;
+  cvUrl: string | null;
   published: boolean;
   hasChanges: boolean;
 }) {
   const saveDraft = useMutation(api.hero.saveDraft);
   const publish = useMutation(api.hero.publish);
+  const setCv = useMutation(api.hero.setCv);
+  const [cvError, setCvError] = useState<string | null>(null);
 
   const [fields, setFields] = useState<Fields>(initial);
   const [saved, setSaved] = useState<Fields>(initial);
@@ -148,6 +154,67 @@ function HeroForm({
           </button>
         )}
       </fieldset>
+            <div className="mb-6 grid gap-1.5 text-sm font-semibold">
+        CV
+        <div className="grid gap-2 rounded-2xl border-[1.5px] border-dashed border-bloom bg-[#FAF7FD] p-4 font-normal">
+          <p className="text-[13px] text-soft">
+            {cvUrl ? (
+              <>
+                A CV is attached to your draft.{" "}
+                <a
+                  href={cvUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-jac underline underline-offset-4"
+                >
+                  Open it
+                </a>{" "}
+                to check it.{" "}
+              </>
+            ) : (
+              <>
+                No CV yet. Visitors see &quot;Get in touch&quot; instead of
+                &quot;Download CV&quot;.{" "}
+              </>
+            )}
+            PDF, up to 5 MB. It&apos;s saved to your draft right away. Publish
+            to put it on your site.
+          </p>
+          <div className="flex flex-wrap items-start gap-3">
+            <FileUpload
+              accept="application/pdf"
+              maxMB={5}
+              label={cvUrl ? "Replace CV" : "Upload a CV"}
+              onUploaded={async (storageId) => {
+                setCvError(null);
+                const result = await setCv({ storageId });
+                if (!result.ok) return result.error;
+              }}
+            />
+            {cvUrl && (
+              <button
+                type="button"
+                className="py-2 text-sm font-semibold text-[#9A3B2D] hover:underline"
+                onClick={async () => {
+                  setCvError(null);
+                  try {
+                    await setCv({ storageId: null });
+                  } catch {
+                    setCvError("Couldn't remove the CV. Try again.");
+                  }
+                }}
+              >
+                Remove CV
+              </button>
+            )}
+          </div>
+          {cvError && (
+            <p role="alert" className="text-[13px] text-[#7A2E24]">
+              {cvError}
+            </p>
+          )}
+        </div>
+      </div>
     </EditorFrame>
   );
 }
